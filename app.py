@@ -236,15 +236,70 @@ def predict_image(image_path):
                 "Could not save processed image."
             )
 
+        # ----------------------------------
+        # FEATURE EXTRACTION
+        # ----------------------------------
+
         extracted_features = extract_features(
             str(temporary_path)
         )
 
-        if not extracted_features:
+        if extracted_features is None:
 
             raise ValueError(
-                "Feature extraction failed."
+                "Feature extraction returned no data."
             )
+
+        if not isinstance(extracted_features, dict):
+
+            raise ValueError(
+                "Feature extraction must return a dictionary."
+            )
+
+        # ----------------------------------
+        # DEBUG FEATURE INFORMATION
+        # ----------------------------------
+
+        print("\n========== FEATURE DEBUG ==========")
+
+        print(
+            "Expected feature count:",
+            len(feature_columns)
+        )
+
+        print(
+            "Extracted feature count:",
+            len(extracted_features)
+        )
+
+        print(
+            "\nExpected features:",
+            feature_columns
+        )
+
+        print(
+            "\nExtracted features:",
+            list(extracted_features.keys())
+        )
+
+        # ----------------------------------
+        # FIND MISSING FEATURES
+        # ----------------------------------
+
+        missing_features = [
+            feature
+            for feature in feature_columns
+            if feature not in extracted_features
+        ]
+
+        print(
+            "\nMissing features:",
+            missing_features
+        )
+
+        # ----------------------------------
+        # CREATE MODEL INPUT
+        # ----------------------------------
 
         input_data = pd.DataFrame(
             [[
@@ -254,11 +309,52 @@ def predict_image(image_path):
             columns=feature_columns
         )
 
-        if input_data.isnull().any().any():
+        # ----------------------------------
+        # CHECK INVALID FEATURES
+        # ----------------------------------
+
+        invalid_features = []
+
+        for feature in feature_columns:
+
+            value = input_data[feature].iloc[0]
+
+            try:
+
+                numeric_value = float(value)
+
+                if not np.isfinite(numeric_value):
+
+                    invalid_features.append(feature)
+
+            except (TypeError, ValueError):
+
+                invalid_features.append(feature)
+
+        print(
+            "\nInvalid features:",
+            invalid_features
+        )
+
+        print(
+            "\n===================================\n"
+        )
+
+        if missing_features:
 
             raise ValueError(
-                "Some extracted features are missing."
+                f"Missing extracted features: {missing_features}"
             )
+
+        if invalid_features:
+
+            raise ValueError(
+                f"Invalid extracted features: {invalid_features}"
+            )
+
+        # ----------------------------------
+        # MODEL PREDICTION
+        # ----------------------------------
 
         probabilities = model.predict_proba(
             input_data
@@ -280,6 +376,10 @@ def predict_image(image_path):
             "mask_valid",
             False
         )
+
+        # ----------------------------------
+        # PREDICTION STATUS
+        # ----------------------------------
 
         if predicted_class == "Non_Chilli":
 
