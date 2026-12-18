@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+uploads/*
+dataset/raw/
+dataset/processed/
+dataset/normalized/
+.env
+dataset/background_test/
+dataset/grabcut_inspection/
+dataset/mask_inspection/
